@@ -24,7 +24,7 @@ A comprehensive Flutter application that enables users to register domains, map 
 - **Database**: 
   - SQLite (sqflite) for mobile platforms
   - SharedPreferences for web platform
-- **HTTP Client**: http package
+- **HTTP Client**: http and dio packages
 - **Secure Storage**: flutter_secure_storage
 - **Export/Import**: Excel file support with excel package
 - **OpenAPI**: YAML/JSON parsing for OpenAPI spec import
@@ -73,7 +73,7 @@ A comprehensive Flutter application that enables users to register domains, map 
 
 ### Prerequisites
 
-- Flutter SDK (>=3.38.5)
+- Flutter SDK (>=3.0.0)
 - Dart SDK (>=3.10.4)
 - Android Studio / Xcode (for mobile development)
 - Visual Studio (for Windows desktop development)
@@ -250,6 +250,7 @@ The project includes a GitHub Actions workflow (`.github/workflows/build-apk.yml
 - `sqflite`: SQLite database (mobile)
 - `shared_preferences`: Local storage (web)
 - `http`: HTTP client
+- `dio`: Advanced HTTP client with interceptors
 - `flutter_secure_storage`: Secure key storage
 
 ### Export/Import
