@@ -1,0 +1,52 @@
+name: aperture
+description: A multi-domain API mapping app with configurable headers, body, and HTTP methods
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.4 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  provider: ^6.1.1
+  
+  # Database
+  sqflite: ^2.3.0
+  path: ^1.8.3
+  path_provider: ^2.1.1
+  shared_preferences: ^2.2.2
+  
+  # Excel Export/Import
+  excel: ^4.0.3
+  file_picker: ^8.0.0
+  open_filex: ^4.3.3
+  
+  # OpenAPI Import
+  yaml: ^3.1.2
+  
+  # HTTP Client
+  http: ^1.1.0
+  dio: ^5.4.0
+  
+  # Secure Storage
+  flutter_secure_storage: ^10.0.0
+  
+  # JSON
+  json_annotation: ^4.8.1
+  
+  # UI
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.4.7
+  json_serializable: ^6.7.1
+
+flutter:
+  uses-material-design: true
+
