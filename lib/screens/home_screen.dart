@@ -295,8 +295,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       // Pick OpenAPI spec file
+      // On Android, FileType.any works better than FileType.custom for YAML files
       FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
+        type: FileType.any,
         allowedExtensions: ['json', 'yaml', 'yml'],
       );
 
@@ -340,9 +341,34 @@ class _HomeScreenState extends State<HomeScreen> {
             }
             return;
           }
+          
+          // Get file extension from path or name
+          String fileExtension = result.files.single.extension?.toLowerCase() ?? '';
+          if (fileExtension.isEmpty && result.files.single.path != null) {
+            // Try to extract extension from filename
+            final fileName = result.files.single.path!.split('/').last;
+            if (fileName.contains('.')) {
+              fileExtension = fileName.split('.').last.toLowerCase();
+            }
+          }
+          
+          // Validate file extension
+          if (!['json', 'yaml', 'yml'].contains(fileExtension)) {
+            if (context.mounted) {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Invalid file type. Please select a JSON or YAML file (.json, .yaml, or .yml).'),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+            return;
+          }
+          
           final file = File(result.files.single.path!);
           final content = await file.readAsString();
-          spec = _parseOpenApiContent(content, result.files.single.extension ?? 'json');
+          spec = _parseOpenApiContent(content, fileExtension);
         }
 
         final importService = OpenApiImportService();
