@@ -296,9 +296,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
       // Pick OpenAPI spec file
       // On Android, FileType.any works better than FileType.custom for YAML files
+      // Note: allowedExtensions cannot be used with FileType.any, so we validate manually
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.any,
-        allowedExtensions: ['json', 'yaml', 'yml'],
       );
 
       if (result != null) {
@@ -342,13 +342,54 @@ class _HomeScreenState extends State<HomeScreen> {
             return;
           }
           
-          // Get file extension from path or name
-          String fileExtension = result.files.single.extension?.toLowerCase() ?? '';
+          // Get file extension from multiple sources
+          String fileExtension = '';
+          
+          // Try extension property first
+          if (result.files.single.extension != null && result.files.single.extension!.isNotEmpty) {
+            fileExtension = result.files.single.extension!.toLowerCase();
+          }
+          
+          // Try name property
+          if (fileExtension.isEmpty && result.files.single.name != null) {
+            final name = result.files.single.name!;
+            if (name.contains('.')) {
+              fileExtension = name.split('.').last.toLowerCase();
+            }
+          }
+          
+          // Try extracting from path (handle both / and \ separators)
           if (fileExtension.isEmpty && result.files.single.path != null) {
-            // Try to extract extension from filename
-            final fileName = result.files.single.path!.split('/').last;
+            final path = result.files.single.path!;
+            // Handle both forward and backward slashes (Android uses /, Windows uses \)
+            String fileName = path;
+            if (path.contains('/')) {
+              fileName = path.split('/').last;
+            } else if (path.contains('\\')) {
+              fileName = path.split('\\').last;
+            } else {
+              fileName = path.split(Platform.pathSeparator).last;
+            }
             if (fileName.contains('.')) {
               fileExtension = fileName.split('.').last.toLowerCase();
+            }
+          }
+          
+          // Read file content
+          final file = File(result.files.single.path!);
+          final content = await file.readAsString();
+          
+          // If still no extension, try to detect from file content
+          if (fileExtension.isEmpty) {
+            // Try to detect YAML (starts with common YAML patterns)
+            if (content.trim().startsWith('openapi:') || 
+                content.trim().startsWith('swagger:') ||
+                content.trim().startsWith('---')) {
+              fileExtension = 'yaml';
+            } 
+            // Try to detect JSON (starts with { or [)
+            else if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
+              fileExtension = 'json';
             }
           }
           
@@ -357,17 +398,16 @@ class _HomeScreenState extends State<HomeScreen> {
             if (context.mounted) {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Invalid file type. Please select a JSON or YAML file (.json, .yaml, or .yml).'),
+                SnackBar(
+                  content: Text('Invalid file type. Detected extension: ${fileExtension.isEmpty ? "none" : fileExtension}. Please select a JSON or YAML file (.json, .yaml, or .yml).'),
                   backgroundColor: Colors.red,
+                  duration: const Duration(seconds: 5),
                 ),
               );
             }
             return;
           }
           
-          final file = File(result.files.single.path!);
-          final content = await file.readAsString();
           spec = _parseOpenApiContent(content, fileExtension);
         }
 
