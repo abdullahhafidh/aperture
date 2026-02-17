@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:convert';
 import '../providers/api_provider.dart';
 import '../models/domain.dart';
@@ -366,24 +367,24 @@ class _ApisScreenState extends State<ApisScreen> {
           final sortedPaths = groupedApis.keys.toList()..sort();
 
           return ListView.builder(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(12),
             itemCount: sortedPaths.length,
             itemBuilder: (context, index) {
               final path = sortedPaths[index];
               final pathApis = groupedApis[path]!;
               final isExpanded = _expandedPaths.contains(path);
               
-              // Sort once per path group (not per item)
-              // For large lists, we'll use ListView.builder which handles rendering efficiently
               final sortedPathApis = List<Api>.from(pathApis)..sort((a, b) => a.apiEndpoint.compareTo(b.apiEndpoint));
 
               return Card(
-                margin: const EdgeInsets.symmetric(vertical: 4),
+                margin: const EdgeInsets.only(bottom: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+                color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
                 child: ExpansionTile(
                   key: ValueKey(path),
                   initiallyExpanded: isExpanded,
                   onExpansionChanged: (expanded) {
-                    // Update state immediately - setState is safe here
                     if (mounted) {
                       setState(() {
                         if (expanded) {
@@ -394,38 +395,33 @@ class _ApisScreenState extends State<ApisScreen> {
                       });
                     }
                   },
-                  leading: const Icon(Icons.folder, color: Colors.blue),
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(Icons.folder_open_rounded, color: Theme.of(context).colorScheme.primary, size: 20),
+                  ),
                   title: Text(
                     path,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: 15,
                     ),
                   ),
                   subtitle: Text(
                     '${pathApis.length} endpoint${pathApis.length != 1 ? 's' : ''}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey[600],
+                      color: Theme.of(context).colorScheme.secondary,
                     ),
                   ),
-                  children: sortedPathApis.length > 50
-                      ? [
-                          // For large lists, use a constrained ListView to prevent hanging
-                          // Only visible items are built, preventing UI freeze
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 600),
-                            child: ListView.builder(
-                              shrinkWrap: true,
-                              physics: const ClampingScrollPhysics(),
-                              itemCount: sortedPathApis.length,
-                              itemBuilder: (context, apiIndex) {
-                                return _buildApiItem(sortedPathApis[apiIndex], apiProvider);
-                              },
-                            ),
-                          ),
-                        ]
-                      : sortedPathApis.map((api) => _buildApiItem(api, apiProvider)).toList(),
+                  children: sortedPathApis.map((api) => _buildApiItem(api, apiProvider))
+                    .toList()
+                    .animate(interval: 50.ms)
+                    .fadeIn(duration: 300.ms)
+                    .slideY(begin: 0.1, end: 0),
                 ),
               );
             },
@@ -484,33 +480,34 @@ class _ApisScreenState extends State<ApisScreen> {
       headers = null;
     }
 
+    final methodColor = _getMethodColor(api.method);
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(
-            color: _getMethodColor(api.method),
-            width: 4,
-          ),
-        ),
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(8),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
       ),
       child: ExpansionTile(
         key: ValueKey('api_${api.id}_${api.apiEndpoint}'),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              width: 54,
+              padding: const EdgeInsets.symmetric(vertical: 4),
               decoration: BoxDecoration(
-                color: _getMethodColor(api.method),
-                borderRadius: BorderRadius.circular(4),
+                color: methodColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: methodColor.withOpacity(0.3)),
               ),
               child: Text(
                 api.method,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: methodColor,
+                  fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -527,12 +524,12 @@ class _ApisScreenState extends State<ApisScreen> {
                       fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     path,
                     style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[600],
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.outline,
                       fontFamily: 'monospace',
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -546,7 +543,7 @@ class _ApisScreenState extends State<ApisScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: const Icon(Icons.play_arrow, color: Colors.green),
+              icon: Icon(Icons.play_circle_fill_rounded, color: Theme.of(context).colorScheme.primary, size: 28),
               onPressed: () {
                 Navigator.push(
                   context,
@@ -558,13 +555,14 @@ class _ApisScreenState extends State<ApisScreen> {
               tooltip: 'Execute',
             ),
             PopupMenuButton(
-              icon: const Icon(Icons.more_vert),
+              icon: const Icon(Icons.more_vert_rounded, size: 20),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               itemBuilder: (context) => [
                 const PopupMenuItem(
                   value: 'edit',
                   child: Row(
                     children: [
-                      Icon(Icons.edit, size: 20),
+                      Icon(Icons.edit_outlined, size: 18),
                       SizedBox(width: 8),
                       Text('Edit'),
                     ],
@@ -574,7 +572,7 @@ class _ApisScreenState extends State<ApisScreen> {
                   value: 'delete',
                   child: Row(
                     children: [
-                      Icon(Icons.delete, size: 20, color: Colors.red),
+                      Icon(Icons.delete_outline, size: 18, color: Colors.red),
                       SizedBox(width: 8),
                       Text('Delete', style: TextStyle(color: Colors.red)),
                     ],
@@ -592,7 +590,7 @@ class _ApisScreenState extends State<ApisScreen> {
                       ),
                     ),
                   ).then((_) {
-                    _sortedApisCache.clear(); // Clear cache when APIs change
+                    _sortedApisCache.clear();
                     apiProvider.loadApisByDomain(widget.domain.id!);
                   });
                 } else if (value == 'delete') {
@@ -604,26 +602,22 @@ class _ApisScreenState extends State<ApisScreen> {
         ),
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildDetailRow('Full Endpoint', api.apiEndpoint, Icons.link),
+                const Divider(),
+                _buildDetailRow('Endpoint', api.apiEndpoint, Icons.link_rounded),
                 if (api.authType != null)
-                  _buildDetailRow('Authentication', api.authType!, Icons.lock),
+                  _buildDetailRow('Auth', api.authType!, Icons.shield_rounded),
                 if (headers != null && headers.isNotEmpty)
                   _buildDetailRow(
                     'Headers',
-                    '${headers.length} header${headers.length != 1 ? 's' : ''}',
-                    Icons.http,
+                    '${headers.length} configured',
+                    Icons.http_rounded,
                   ),
                 if (api.bodyTemplate != null && api.bodyTemplate!.isNotEmpty)
-                  _buildDetailRow('Has Body', 'Yes', Icons.description),
-                _buildDetailRow(
-                  'Created',
-                  _formatDate(api.createdAt),
-                  Icons.calendar_today,
-                ),
+                  _buildDetailRow('Body', 'JSON Payload', Icons.data_object_rounded),
               ],
             ),
           ),

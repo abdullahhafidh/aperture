@@ -5,10 +5,12 @@ import '../services/database_service.dart';
 class DomainProvider with ChangeNotifier {
   final DatabaseService _databaseService = DatabaseService();
   List<Domain> _domains = [];
+  Map<int, int> _apiCounts = {};
   bool _isLoading = false;
 
   List<Domain> get domains => _domains;
   bool get isLoading => _isLoading;
+  Map<int, int> get apiCounts => _apiCounts;
 
   Future<void> loadDomains() async {
     _isLoading = true;
@@ -16,11 +18,21 @@ class DomainProvider with ChangeNotifier {
 
     try {
       _domains = await _databaseService.getAllDomains();
+      await _loadApiCounts();
     } catch (e) {
       debugPrint('Error loading domains: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _loadApiCounts() async {
+    for (var domain in _domains) {
+      if (domain.id != null) {
+        final count = await _databaseService.getApiCountForDomain(domain.id!);
+        _apiCounts[domain.id!] = count;
+      }
     }
   }
 

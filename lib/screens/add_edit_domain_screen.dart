@@ -34,22 +34,50 @@ class _AddEditDomainScreenState extends State<AddEditDomainScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.domain == null ? 'Add Domain' : 'Edit Domain'),
+        title: Text(
+          widget.domain == null ? 'New Domain' : 'Edit Domain',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'Enter your API domain base URL. This will be used to group your endpoints.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
               TextFormField(
                 controller: _domainController,
-                decoration: const InputDecoration(
-                  labelText: 'Domain',
-                  hintText: 'e.g., api.example.com',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.domain),
+                style: const TextStyle(fontSize: 18),
+                decoration: InputDecoration(
+                  labelText: 'Domain Name',
+                  hintText: 'api.example.com',
+                  prefixIcon: const Icon(Icons.dns_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surface,
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -61,13 +89,22 @@ class _AddEditDomainScreenState extends State<AddEditDomainScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 40),
               ElevatedButton(
                 onPressed: _saveDomain,
                 style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 0,
                 ),
-                child: const Text('Save'),
+                child: const Text(
+                  'Save Domain',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
               ),
             ],
           ),

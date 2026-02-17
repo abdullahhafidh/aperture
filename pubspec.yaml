@@ -39,6 +39,11 @@ dependencies:
   
   # UI
   cupertino_icons: ^1.0.6
+  google_fonts: ^6.1.0
+  shimmer: ^3.0.0
+  flutter_animate: ^4.5.0
+  font_awesome_flutter: ^10.6.0
+  flutter_highlight: ^0.7.0
 
 dev_dependencies:
   flutter_test:

@@ -205,6 +205,27 @@ class DatabaseService {
     return 1;
   }
 
+  Future<int> getApiCountForDomain(int domainId) async {
+    if (kIsWeb) {
+      return await _getApiCountForDomainWeb(domainId);
+    }
+    final db = await database;
+    final List<Map<String, dynamic>> result = await db!.rawQuery(
+      'SELECT COUNT(*) as count FROM domain_api_map WHERE domain_id = ?',
+      [domainId],
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  Future<int> _getApiCountForDomainWeb(int domainId) async {
+    final prefs = await this.prefs;
+    final mappingsJson = prefs.getStringList('domain_api_map') ?? [];
+    return mappingsJson
+        .map((json) => DomainApiMap.fromMap(jsonDecode(json)))
+        .where((map) => map.domainId == domainId)
+        .length;
+  }
+
   Future<int> deleteDomain(int id) async {
     if (kIsWeb) {
       return await _deleteDomainWeb(id);
