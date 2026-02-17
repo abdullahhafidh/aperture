@@ -1,6 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:flutter_highlight/flutter_highlight.dart';
+import 'package:flutter_highlight/themes/dracula.dart';
+import 'package:flutter_highlight/themes/github.dart';
 import '../models/api_call_history.dart';
 import '../services/database_service.dart';
 
@@ -43,11 +48,14 @@ class _ApiCallHistoryScreenState extends State<ApiCallHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.apiId == null ? 'API Call History' : 'API History'),
+        title: Text(
+          widget.apiId == null ? 'API Call History' : 'API History',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           if (_history.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.delete_sweep),
+              icon: const Icon(Icons.delete_sweep_rounded, color: Colors.red),
               onPressed: _showDeleteAllDialog,
               tooltip: 'Clear all history',
             ),
@@ -56,154 +64,149 @@ class _ApiCallHistoryScreenState extends State<ApiCallHistoryScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _history.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.history,
-                        size: 64,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No API call history',
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Execute APIs to see their history here',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[500],
-                        ),
-                      ),
-                    ],
-                  ),
-                )
+              ? _buildEmptyState()
               : RefreshIndicator(
                   onRefresh: _loadHistory,
                   child: ListView.builder(
+                    padding: const EdgeInsets.only(top: 12, bottom: 24),
                     itemCount: _history.length,
                     itemBuilder: (context, index) {
                       final history = _history[index];
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: ListTile(
-                          leading: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: history.isSuccess
-                                  ? Colors.green[100]
-                                  : Colors.red[100],
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              history.isSuccess ? Icons.check : Icons.error,
-                              color: history.isSuccess
-                                  ? Colors.green
-                                  : Colors.red,
-                              size: 20,
-                            ),
-                          ),
-                          title: Text(
-                            history.apiName,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${history.method} ${history.endpoint}',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _getStatusColor(history.statusCode),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      '${history.statusCode}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  if (history.durationMs != null) ...[
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      '${history.durationMs}ms',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.grey[600],
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _formatDateTime(history.createdAt),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                            ],
-                          ),
-                          trailing: PopupMenuButton(
-                            itemBuilder: (context) => [
-                              const PopupMenuItem(
-                                value: 'view',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.visibility, size: 20),
-                                    SizedBox(width: 8),
-                                    Text('View Details'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.delete, size: 20, color: Colors.red),
-                                    SizedBox(width: 8),
-                                    Text('Delete', style: TextStyle(color: Colors.red)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                            onSelected: (value) {
-                              if (value == 'view') {
-                                _showHistoryDetails(history);
-                              } else if (value == 'delete') {
-                                _deleteHistory(history);
-                              }
-                            },
-                          ),
-                          onTap: () => _showHistoryDetails(history),
-                        ),
-                      );
+                      return _buildHistoryItem(history)
+                        .animate()
+                        .fadeIn(duration: 300.ms, delay: (index * 30).clamp(0, 600).ms)
+                        .slideX(begin: 0.05, end: 0);
                     },
                   ),
                 ),
     );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.history_rounded,
+            size: 80,
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'No history yet',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          const Text('Your API calls will appear here'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistoryItem(ApiCallHistory history) {
+    final statusColor = _getStatusColor(history.statusCode);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Theme.of(context).dividerColor.withOpacity(0.05)),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: statusColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Center(
+            child: Text(
+              '${history.statusCode}',
+              style: TextStyle(
+                color: statusColor,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
+        title: Text(
+          history.apiName,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: _getMethodColor(history.method).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    history.method,
+                    style: TextStyle(
+                      color: _getMethodColor(history.method),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    history.endpoint,
+                    style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.outline),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(Icons.access_time_rounded, size: 12, color: Theme.of(context).colorScheme.outline),
+                const SizedBox(width: 4),
+                Text(
+                  _formatDateTime(history.createdAt),
+                  style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.outline),
+                ),
+                if (history.durationMs != null) ...[
+                  const SizedBox(width: 12),
+                  Icon(Icons.speed_rounded, size: 12, color: Theme.of(context).colorScheme.outline),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${history.durationMs}ms',
+                    style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.outline),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+        trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+        onTap: () => _showHistoryDetails(history),
+      ),
+    );
+  }
+
+  Color _getMethodColor(String method) {
+    switch (method.toUpperCase()) {
+      case 'GET': return Colors.green;
+      case 'POST': return Colors.blue;
+      case 'PUT': return Colors.orange;
+      case 'PATCH': return Colors.purple;
+      case 'DELETE': return Colors.red;
+      default: return Colors.grey;
+    }
   }
 
   Color _getStatusColor(int statusCode) {
@@ -449,47 +452,33 @@ class _HistoryDetailsView extends StatelessWidget {
 
   Widget _buildJsonSection(BuildContext context, String title, String jsonString) {
     String formattedJson = jsonString;
+    bool isJson = false;
     try {
       final json = jsonDecode(jsonString);
       formattedJson = const JsonEncoder.withIndent('  ').convert(json);
+      isJson = true;
     } catch (e) {
-      // Not valid JSON, use as-is
+      // Not valid JSON
     }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[700],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.grey[100],
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: Colors.grey[300]!),
-          ),
-          child: SelectableText(
-            formattedJson,
-            style: const TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 12,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
         Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            TextButton.icon(
-              icon: const Icon(Icons.copy, size: 16),
-              label: const Text('Copy'),
+            Text(
+              title,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 13,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.copy_rounded, size: 16),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: formattedJson));
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -499,6 +488,39 @@ class _HistoryDetailsView extends StatelessWidget {
             ),
           ],
         ),
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF0d1117) : const Color(0xFFf6f8fa),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: isJson
+                ? HighlightView(
+                    formattedJson,
+                    language: 'json',
+                    theme: isDark ? draculaTheme : githubTheme,
+                    padding: const EdgeInsets.all(12),
+                    textStyle: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: SelectableText(
+                      formattedJson,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
       ],
     );
   }

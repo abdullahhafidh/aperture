@@ -34,10 +34,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Aperture - API Manager'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: Text(
+          'Aperture',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
+        ),
+        backgroundColor: colorScheme.surface,
         actions: [
           PopupMenuButton(
             icon: const Icon(Icons.more_vert),
@@ -102,7 +110,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: const DomainsScreen(),
+      body: Column(
+        children: [
+          _buildDashboardHeader(context),
+          const Expanded(child: DomainsScreen()),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(
@@ -113,6 +126,86 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Widget _buildDashboardHeader(BuildContext context) {
+    return Consumer2<DomainProvider, ApiProvider>(
+      builder: (context, domainProvider, apiProvider, child) {
+        final totalDomains = domainProvider.domains.length;
+        // Calculate total APIs from the counts map in domainProvider
+        final totalApis = domainProvider.apiCounts.values.fold(0, (sum, count) => sum + count);
+
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.only(
+              bottomLeft: Radius.circular(32),
+              bottomRight: Radius.circular(32),
+            ),
+          ),
+          child: Row(
+            children: [
+              _buildStatCard(
+                context,
+                'Domains',
+                totalDomains.toString(),
+                Icons.domain,
+                Colors.blue,
+              ),
+              const SizedBox(width: 16),
+              _buildStatCard(
+                context,
+                'Total APIs',
+                totalApis.toString(),
+                Icons.api,
+                Colors.orange,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStatCard(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withOpacity(0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 12),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

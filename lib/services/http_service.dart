@@ -90,6 +90,8 @@ class HttpService {
         headers: response.headers,
         body: response.body,
         isSuccess: response.statusCode >= 200 && response.statusCode < 300,
+        durationMs: duration,
+        contentSize: response.bodyBytes.length,
       );
 
       // Save to history
@@ -111,6 +113,8 @@ class HttpService {
         headers: {},
         body: 'Error: ${e.toString()}',
         isSuccess: false,
+        durationMs: duration,
+        contentSize: 0,
       );
 
       // Save error to history
@@ -169,12 +173,16 @@ class ApiResponse {
   final Map<String, String> headers;
   final String body;
   final bool isSuccess;
+  final int durationMs;
+  final int contentSize;
 
   ApiResponse({
     required this.statusCode,
     required this.headers,
     required this.body,
     required this.isSuccess,
+    this.durationMs = 0,
+    this.contentSize = 0,
   });
 }
 

@@ -68,99 +68,110 @@ class _AddEditApiScreenState extends State<AddEditApiScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.api == null ? 'Add API' : 'Edit API'),
+        title: Text(
+          widget.api == null ? 'New API' : 'Edit API',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(20.0),
           children: [
-            // API Name
+            _buildSectionTitle('Basic Information'),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'API Name',
-                hintText: 'e.g., Get Users',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.label),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter an API name';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // HTTP Method
-            DropdownButtonFormField<String>(
-              value: _selectedMethod,
-              decoration: const InputDecoration(
-                labelText: 'HTTP Method',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.http),
-              ),
-              items: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-                  .map((method) => DropdownMenuItem(
-                        value: method,
-                        child: Text(method),
-                      ))
-                  .toList(),
-              onChanged: (value) {
-                setState(() {
-                  _selectedMethod = value!;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // API Endpoint
-            TextFormField(
-              controller: _endpointController,
               decoration: InputDecoration(
-                labelText: 'API Endpoint',
-                hintText: 'https://${widget.domain.domain}/api/users',
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.link),
+                labelText: 'API Name',
+                hintText: 'e.g., Get User Profile',
+                prefixIcon: const Icon(Icons.label_outline_rounded),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter an API endpoint';
-                }
-                final uri = Uri.tryParse(value);
-                if (uri == null || !uri.hasScheme) {
-                  return 'Please enter a valid URL';
-                }
-                return null;
-              },
+              validator: (value) => (value == null || value.isEmpty) ? 'Required' : null,
             ),
             const SizedBox(height: 16),
-
-            // Headers Section
-            _buildHeadersSection(),
-            const SizedBox(height: 16),
-
-            // Authentication Section
-            _buildAuthSection(),
-            const SizedBox(height: 16),
-
-            // Body Section (for POST, PUT, PATCH)
-            if (_selectedMethod != 'GET' && _selectedMethod != 'DELETE')
-              _buildBodySection(),
-
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: DropdownButtonFormField<String>(
+                    value: _selectedMethod,
+                    decoration: InputDecoration(
+                      labelText: 'Method',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    items: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+                        .map((method) => DropdownMenuItem(value: method, child: Text(method)))
+                        .toList(),
+                    onChanged: (value) => setState(() => _selectedMethod = value!),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 5,
+                  child: TextFormField(
+                    controller: _endpointController,
+                    decoration: InputDecoration(
+                      labelText: 'Endpoint',
+                      hintText: 'https://${widget.domain.domain}/api/...',
+                      prefixIcon: const Icon(Icons.link_rounded),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) return 'Required';
+                      if (!(Uri.tryParse(value)?.hasScheme ?? false)) return 'Invalid URL';
+                      return null;
+                    },
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 24),
 
-            // Save Button
+            _buildSectionTitle('Headers'),
+            const SizedBox(height: 8),
+            _buildHeadersSection(),
+            const SizedBox(height: 24),
+
+            _buildSectionTitle('Authentication'),
+            const SizedBox(height: 8),
+            _buildAuthSection(),
+            const SizedBox(height: 24),
+
+            if (_selectedMethod != 'GET' && _selectedMethod != 'DELETE') ...[
+              _buildSectionTitle('Request Body'),
+              const SizedBox(height: 8),
+              _buildBodySection(),
+              const SizedBox(height: 32),
+            ],
+
             ElevatedButton(
               onPressed: _saveApi,
               style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
               ),
-              child: const Text('Save'),
+              child: const Text('Save API Configuration', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
+            const SizedBox(height: 40),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title.toUpperCase(),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.2,
+        color: Theme.of(context).colorScheme.primary,
       ),
     );
   }
